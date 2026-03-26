@@ -1,92 +1,208 @@
 # Golib Conf
 
+Go 语言配置管理库，提供统一的配置文件管理、日志配置和 Viper 集成。
 
+## 功能特性
 
-## Getting started
+- 🔧 **统一配置管理**: 基于 Viper 的配置系统，支持多种配置源
+- 📝 **多格式支持**: 支持 YAML、JSON、TOML 等配置文件格式
+- 🌍 **环境变量**: 自动读取环境变量，支持前缀设置
+- 📋 **命令行参数**: 集成 pflag，支持命令行参数覆盖
+- 🔄 **热重载**: 支持配置文件变更监听和热重载
+- 📊 **日志集成**: 内置 logrus 日志配置和轮转
+- 🏗️ **分层配置**: 支持多环境配置（dev/test/prod）
 
-To make it easy for you to get started with GitLab, here's a list of recommended next steps.
+## 快速开始
 
-Already a pro? Just edit this README.md and make it your own. Want to make it easy? [Use the template at the bottom](#editing-this-readme)!
+### 安装
 
-## Add your files
+```bash
+go get github.com/joepeak/golib-conf
+```
 
-- [ ] [Create](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#create-a-file) or [upload](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#upload-a-file) files
-- [ ] [Add files using the command line](https://docs.gitlab.com/ee/gitlab-basics/add-file.html#add-a-file-using-the-command-line) or push an existing Git repository with the following command:
+### 基本使用
+
+```go
+package main
+
+import (
+    "fmt"
+    "github.com/joepeak/golib-conf"
+)
+
+func main() {
+    // 配置会自动初始化（通过 init 函数）
+    
+    // 读取配置值
+    port := conf.GetInt("server.port", 8080)
+    host := conf.GetString("server.host", "localhost")
+    
+    fmt.Printf("Server: %s:%d\n", host, port)
+}
+```
+
+### 配置文件示例
+
+创建 `config/app.yml` 配置文件：
+
+```yaml
+server:
+  host: "0.0.0.0"
+  port: 8080
+  debug: true
+
+database:
+  driver: "mysql"
+  host: "localhost"
+  port: 3306
+  name: "myapp"
+
+log:
+  level: "info"
+  file: "logs/app.log"
+  max_size: 100    # MB
+  max_backups: 7
+```
+
+## 高级用法
+
+### 命令行参数
+
+```bash
+# 指定配置文件路径
+./app --confpath=/path/to/config --confname=myapp --conftype=yml
+
+# 指定运行模式
+./app --mode=prod
+
+# 设置环境变量前缀
+./app --prefix=MYAPP
+```
+
+### 环境变量
+
+```bash
+# 自动转换为配置键
+export MYAPP_SERVER_HOST=0.0.0.0
+export MYAPP_SERVER_PORT=9000
+export MYAPP_DATABASE_HOST=db.example.com
+```
+
+### 程序中使用
+
+```go
+// 获取不同类型的配置值
+port := conf.GetInt("server.port", 8080)
+timeout := conf.GetDuration("server.timeout", 30*time.Second)
+enabled := conf.GetBool("server.debug", false)
+hosts := conf.GetStringSlice("cluster.hosts", []string{})
+
+// 监听配置变化
+conf.OnConfigChange(func() {
+    log.Println("配置文件已更新")
+})
+
+// 获取所有配置
+allConfig := conf.GetAll()
+```
+
+### 日志配置
+
+```go
+// 日志会自动配置，支持文件轮转
+logrus.Info("应用启动成功")
+logrus.WithFields(logrus.Fields{
+    "user_id": 12345,
+    "action": "login",
+}).Info("用户登录")
+```
+
+## 配置优先级
+
+从高到低的优先级顺序：
+
+1. **显式设置** - `conf.Set()`
+2. **命令行参数** - `--key=value`
+3. **环境变量** - `PREFIX_KEY=value`
+4. **配置文件** - `config/app.yml`
+5. **默认值** - 代码中的默认值
+
+## API 文档
+
+### 核心函数
+
+```go
+// 获取配置值
+func GetString(key string, defaultValue ...string) string
+func GetInt(key string, defaultValue ...int) int
+func GetBool(key string, defaultValue ...bool) bool
+func GetStringSlice(key string, defaultValue ...[]string) []string
+func GetDuration(key string, defaultValue ...time.Duration) time.Duration
+
+// 设置配置值
+func Set(key string, value interface{})
+
+// 监听配置变化
+func OnConfigChange(callback func())
+
+// 获取所有配置
+func GetAll() map[string]interface{}
+```
+
+## 项目结构
 
 ```
-cd existing_repo
-git remote add origin http://faithtech.top/golib/golib-conf.git
-git branch -M main
-git push -uf origin main
+golib-conf/
+├── conf.go          # 主配置文件
+├── util.go          # 工具函数
+├── remote/          # 远程配置支持
+│   └── conf.go
+├── go.mod
+├── go.sum
+└── README.md
 ```
 
-## Integrate with your tools
+## 依赖
 
-- [ ] [Set up project integrations](http://faithtech.top/golib/golib-conf/-/settings/integrations)
+- `github.com/spf13/viper` - 配置管理
+- `github.com/spf13/pflag` - 命令行参数
+- `github.com/sirupsen/logrus` - 日志库
+- `github.com/fsnotify/fsnotify` - 文件监听
+- `github.com/lestrrat-go/file-rotatelogs` - 日志轮转
 
-## Collaborate with your team
+## 示例项目
 
-- [ ] [Invite team members and collaborators](https://docs.gitlab.com/ee/user/project/members/)
-- [ ] [Create a new merge request](https://docs.gitlab.com/ee/user/project/merge_requests/creating_merge_requests.html)
-- [ ] [Automatically close issues from merge requests](https://docs.gitlab.com/ee/user/project/issues/managing_issues.html#closing-issues-automatically)
-- [ ] [Enable merge request approvals](https://docs.gitlab.com/ee/user/project/merge_requests/approvals/)
-- [ ] [Automatically merge when pipeline succeeds](https://docs.gitlab.com/ee/user/project/merge_requests/merge_when_pipeline_succeeds.html)
+查看 `examples/` 目录中的完整示例：
 
-## Test and Deploy
+- [基础配置示例](examples/basic/)
+- [多环境配置](examples/multi-env/)
+- [配置监听](examples/watcher/)
 
-Use the built-in continuous integration in GitLab.
+## 贡献
 
-- [ ] [Get started with GitLab CI/CD](https://docs.gitlab.com/ee/ci/quick_start/index.html)
-- [ ] [Analyze your code for known vulnerabilities with Static Application Security Testing(SAST)](https://docs.gitlab.com/ee/user/application_security/sast/)
-- [ ] [Deploy to Kubernetes, Amazon EC2, or Amazon ECS using Auto Deploy](https://docs.gitlab.com/ee/topics/autodevops/requirements.html)
-- [ ] [Use pull-based deployments for improved Kubernetes management](https://docs.gitlab.com/ee/user/clusters/agent/)
-- [ ] [Set up protected environments](https://docs.gitlab.com/ee/ci/environments/protected_environments.html)
+欢迎提交 Issue 和 Pull Request！
 
-***
+1. Fork 本仓库
+2. 创建特性分支: `git checkout -b feature/amazing-feature`
+3. 提交更改: `git commit -m 'Add amazing feature'`
+4. 推送分支: `git push origin feature/amazing-feature`
+5. 提交 Pull Request
 
-# Editing this README
+## 许可证
 
-When you're ready to make this README your own, just edit this file and use the handy template below (or feel free to structure it however you want - this is just a starting point!). Thank you to [makeareadme.com](https://www.makeareadme.com/) for this template.
+MIT License - 详见 [LICENSE](LICENSE) 文件
 
-## Suggestions for a good README
-Every project is different, so consider which of these sections apply to yours. The sections used in the template are suggestions for most open source projects. Also keep in mind that while a README can be too long and detailed, too long is better than too short. If you think your README is too long, consider utilizing another form of documentation rather than cutting out information.
+## 作者
 
-## Name
-Choose a self-explaining name for your project.
+[@joepeak](https://github.com/joepeak)
 
-## Description
-Let people know what your project can do specifically. Provide context and add a link to any reference visitors might be unfamiliar with. A list of Features or a Background subsection can also be added here. If there are alternatives to your project, this is a good place to list differentiating factors.
+## 更新日志
 
-## Badges
-On some READMEs, you may see small images that convey metadata, such as whether or not all the tests are passing for the project. You can use Shields to add some to your README. Many services also have instructions for adding a badge.
+### v0.3.0
+- ✨ 新增配置热重载功能
+- 🔧 优化环境变量处理
+- 📝 完善文档和示例
 
-## Visuals
-Depending on what you are making, it can be a good idea to include screenshots or even a video (you'll frequently see GIFs rather than actual videos). Tools like ttygif can help, but check out Asciinema for a more sophisticated method.
-
-## Installation
-Within a particular ecosystem, there may be a common way of installing things, such as using Yarn, NuGet, or Homebrew. However, consider the possibility that whoever is reading your README is a novice and would like more guidance. Listing specific steps helps remove ambiguity and gets people to using your project as quickly as possible. If it only runs in a specific context like a particular programming language version or operating system or has dependencies that have to be installed manually, also add a Requirements subsection.
-
-## Usage
-Use examples liberally, and show the expected output if you can. It's helpful to have inline the smallest example of usage that you can demonstrate, while providing links to more sophisticated examples if they are too long to reasonably include in the README.
-
-## Support
-Tell people where they can go to for help. It can be any combination of an issue tracker, a chat room, an email address, etc.
-
-## Roadmap
-If you have ideas for releases in the future, it is a good idea to list them in the README.
-
-## Contributing
-State if you are open to contributions and what your requirements are for accepting them.
-
-For people who want to make changes to your project, it's helpful to have some documentation on how to get started. Perhaps there is a script that they should run or some environment variables that they need to set. Make these steps explicit. These instructions could also be useful to your future self.
-
-You can also document commands to lint the code or run tests. These steps help to ensure high code quality and reduce the likelihood that the changes inadvertently break something. Having instructions for running tests is especially helpful if it requires external setup, such as starting a Selenium server for testing in a browser.
-
-## Authors and acknowledgment
-Show your appreciation to those who have contributed to the project.
-
-## License
-For open source projects, say how it is licensed.
-
-## Project status
-If you have run out of energy or time for your project, put a note at the top of the README saying that development has slowed down or stopped completely. Someone may choose to fork your project or volunteer to step in as a maintainer or owner, allowing your project to keep going. You can also make an explicit request for maintainers.
+### v0.2.0
+- 🎉 初始版本发布
+- 📦 基础配置管理功能
